@@ -4,42 +4,43 @@ MSE465 Project
 ## Overview
 Collects formation energy data for binary compounds from OQMD for ML model training.
 
-## Setup
+## Quick Start
 
 ```bash
+# Setup
 ./setup.sh
-# or
-python3 -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-```
 
-## Usage
-
-### Collect Data
-```bash
+# Collect data
 cd data_collection
 python collect_data.py --max-compounds 1000
-```
 
-### Generate Summary
-```bash
+# Generate summary
 python data_summary.py
 ```
+
+## Documentation & Scripts
+
+- **`GUIDE.md`** – Full workflow (collection → features → encoding → scaling).
+- **`data_collection/matminer_features.py`** – Generates Matminer descriptors.
+- **`feature_engineering/one_hot_encode.py`** – Drops helper columns & one-hot encodes `space_group`.
+- **`feature-engineering/feature_scaling.py`** – Cleans/scales numeric features, outputs `full_dataset.csv`.
 
 ## Project Structure
 
 ```
 ├── data_collection/
-│   ├── oqmd.py              # OQMD API interface
-│   ├── collect_data.py      # Data collection script
-│   └── data_summary.py      # Data summary script
-├── data/                    # Collected data
-├── requirements.txt         # Dependencies
-└── README.md
+│   ├── collect_data.py
+│   ├── data_summary.py
+│   └── matminer_files…
+├── feature_engineering/
+│   ├── one_hot_encode.py
+│   └── feature_scaling.py
+├── data/            # Output CSVs (raw, encoded, full dataset)
+├── requirements.txt
+└── GUIDE.md
 ```
 
-## Next Steps
+## Requirements
 
-- **Feature Engineering**: See `FEATURE_ENGINEERING_GUIDE.md`
-- Use Matminer for compositional features
-- Use Dscribe for additional features
+- Python 3.8+
+- See `requirements.txt` for dependencies

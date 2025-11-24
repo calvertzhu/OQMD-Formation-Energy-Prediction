@@ -1,7 +1,3 @@
-"""
-OQMD API Interface
-"""
-
 import requests
 from typing import Dict, Optional
 import time
@@ -27,10 +23,10 @@ class OQMDAPI:
         limit: int = 100,
         offset: int = 0,
         n_elements: Optional[int] = None,
-        formation_energy_filter: Optional[tuple] = None
+        formation_energy_filter: Optional[tuple] = None,
     ) -> Dict:
         """Query OQMD formation energy API."""
-        default_fields = 'name,entry_id,spacegroup,ntypes,band_gap,delta_e'
+        default_fields = 'name,entry_id,spacegroup,ntypes,band_gap,delta_e,volume,unit_cell'
         filter_parts = []
         
         if n_elements is not None:
@@ -40,6 +36,7 @@ class OQMDAPI:
             min_fe, max_fe = formation_energy_filter
             filter_parts.append(f"delta_e>={min_fe}")
             filter_parts.append(f"delta_e<={max_fe}")
+
         
         params = {
             'fields': default_fields,
@@ -73,7 +70,9 @@ class OQMDAPI:
                 'formation_energy_per_atom': formation_energy,
                 'space_group': compound.get('spacegroup', None),
                 'band_gap': compound.get('band_gap', None),
-                'entry_id': compound.get('entry_id', None)
+                'volume': compound.get('volume', None),
+                'entry_id': compound.get('entry_id', None),
+                'unit_cell': compound.get('unit_cell', None)
             }
         except Exception as e:
             logger.warning(f"Error extracting compound data: {e}")

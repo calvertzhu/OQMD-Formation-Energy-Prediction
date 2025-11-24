@@ -12,31 +12,59 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 
+def _basic_stats(series: pd.Series) -> Dict:
+    series = series.dropna()
+    if series.empty:
+        return {}
+    return {
+        'count': int(len(series)),
+        'mean': float(series.mean()),
+        'std': float(series.std()),
+        'min': float(series.min()),
+        'q25': float(series.quantile(0.25)),
+        'median': float(series.median()),
+        'q75': float(series.quantile(0.75)),
+        'max': float(series.max()),
+    }
+
+
 def generate_summary(df: pd.DataFrame) -> Dict:
     """Generate summary statistics."""
     summary = {
-        'total_compounds': len(df),
-        'unique_formulas': df['formula'].nunique() if 'formula' in df.columns else 0,
-        'formation_energy_stats': {}
+        'total_compounds': int(len(df)),
+        'unique_formulas': int(df['formula'].nunique()) if 'formula' in df.columns else 0,
     }
-    
+    if 'formula' in df.columns:
+        summary['top_formulas'] = {
+            str(k): int(v) for k, v in df['formula'].value_counts().head(10).items()
+        }
+
     if 'formation_energy_per_atom' in df.columns:
-        fe = df['formation_energy_per_atom'].dropna()
-        if len(fe) > 0:
-            summary['formation_energy_stats'] = {
-                'count': len(fe),
-                'mean': float(fe.mean()),
-                'std': float(fe.std()),
-                'min': float(fe.min()),
-                'max': float(fe.max()),
-                'median': float(fe.median())
-            }
-    
+        summary['formation_energy_stats'] = _basic_stats(df['formation_energy_per_atom'])
+
+    if 'band_gap' in df.columns:
+        summary['band_gap_stats'] = _basic_stats(df['band_gap'])
+
     if 'element_1' in df.columns and 'element_2' in df.columns:
-        all_elements = pd.concat([df['element_1'], df['element_2']])
+        all_elements = pd.concat([df['element_1'], df['element_2']]).dropna()
         summary['unique_elements'] = int(all_elements.nunique())
-        summary['most_common_elements'] = all_elements.value_counts().head(10).to_dict()
-    
+        summary['top_elements'] = {k: int(v) for k, v in all_elements.value_counts().head(10).items()}
+
+        pair_series = (
+            df[['element_1', 'element_2']]
+            .dropna()
+            .apply(lambda row: tuple(sorted(row.values.tolist())), axis=1)
+        )
+        pair_counts = pair_series.value_counts().head(10)
+        summary['top_element_pairs'] = {
+            "-".join(pair): int(count) for pair, count in pair_counts.items()
+        }
+
+    if 'space_group' in df.columns:
+        summary['top_space_groups'] = {
+            str(k): int(v) for k, v in df['space_group'].value_counts().head(10).items()
+        }
+
     return summary
 
 
@@ -51,11 +79,35 @@ def print_summary(summary: Dict):
     if summary.get('formation_energy_stats'):
         fe = summary['formation_energy_stats']
         print("\nFormation Energy (eV/atom):")
-        print(f"  Mean: {fe['mean']:.4f}, Std: {fe['std']:.4f}")
-        print(f"  Min: {fe['min']:.4f}, Max: {fe['max']:.4f}, Median: {fe['median']:.4f}")
-    
+        print(f"  Mean: {fe.get('mean', float('nan')):.4f}, Std: {fe.get('std', float('nan')):.4f}")
+        print(f"  Min: {fe.get('min', float('nan')):.4f}, Q1: {fe.get('q25', float('nan')):.4f}, Median: {fe.get('median', float('nan')):.4f}, Q3: {fe.get('q75', float('nan')):.4f}, Max: {fe.get('max', float('nan')):.4f}")
+
+    if summary.get('band_gap_stats'):
+        bg = summary['band_gap_stats']
+        print("\nBand Gap (eV):")
+        print(f"  Mean: {bg.get('mean', float('nan')):.4f}, Std: {bg.get('std', float('nan')):.4f}")
+        print(f"  Min: {bg.get('min', float('nan')):.4f}, Q1: {bg.get('q25', float('nan')):.4f}, Median: {bg.get('median', float('nan')):.4f}, Q3: {bg.get('q75', float('nan')):.4f}, Max: {bg.get('max', float('nan')):.4f}")
+
     if 'unique_elements' in summary:
         print(f"\nUnique Elements: {summary['unique_elements']}")
+        print("Top Elements:")
+        for elem, count in summary.get('top_elements', {}).items():
+            print(f"  {elem}: {count}")
+
+    if 'top_element_pairs' in summary:
+        print("\nTop Element Pairs:")
+        for pair, count in summary['top_element_pairs'].items():
+            print(f"  {pair}: {count}")
+
+    if 'top_space_groups' in summary:
+        print("\nTop Space Groups:")
+        for sg, count in summary['top_space_groups'].items():
+            print(f"  {sg}: {count}")
+
+    if 'top_formulas' in summary:
+        print("\nMost Frequent Formulas:")
+        for formula, count in summary['top_formulas'].items():
+            print(f"  {formula}: {count}")
     print("="*60 + "\n")
 
 
