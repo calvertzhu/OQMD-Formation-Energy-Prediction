@@ -23,7 +23,7 @@ class BinaryCompoundCollector:
     def __init__(
         self,
         output_dir: Optional[str] = None,
-        api_delay: float = 0.05,
+        api_delay: float = 0.2,
         max_per_formula: Optional[int] = 5,
     ):
         if output_dir is None:
@@ -126,7 +126,7 @@ class BinaryCompoundCollector:
 def main():
     parser = argparse.ArgumentParser(description='Collect binary compound data from OQMD')
     parser.add_argument('--max-compounds', type=int, default=50, help='Maximum number of compounds')
-    parser.add_argument('--api-delay', type=float, default=0.1, help='Delay between API requests (seconds)')
+    parser.add_argument('--api-delay', type=float, default=0.2, help='Delay between API requests (seconds)')
     parser.add_argument(
         '--max-per-formula',
         type=int,

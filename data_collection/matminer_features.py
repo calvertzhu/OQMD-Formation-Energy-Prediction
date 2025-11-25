@@ -82,7 +82,7 @@ class MatminerFeatureGenerator:
     def _add_atomic_orbital_features(df: pd.DataFrame) -> pd.DataFrame:
         """Add HOMO/LUMO related features."""
         ao = AtomicOrbitals()
-        df = ao.featurize_dataframe(df, col_id="composition")
+        df = ao.featurize_dataframe(df, col_id="composition", ignore_errors=True)
 
         # Keep only energy-related columns
         keep_cols = [
