@@ -63,7 +63,21 @@ def build_dataloaders(
     """
     Build DataLoaders with feature scaling.
     
-    Fills NaNs with train-only means (prevents data leakage).
+    IMPORTANT: This function follows the correct ML pipeline to prevent data leakage:
+    
+    1. NaN Imputation: Compute means from TRAINING data only, then use those same
+       means to fill NaNs in train, val, and test. This is CORRECT because:
+       - In production, you only have training data to learn statistics
+       - New data (val/test) should be transformed using training statistics
+       - This simulates the real-world scenario where test data statistics are unknown
+       
+    2. Feature Scaling: Fit StandardScaler on TRAINING data only, then transform
+       all sets using the same scaler. This is the standard practice.
+    
+    What WOULD be leakage (WRONG):
+    - Computing means from train+val+test combined
+    - Computing separate means for each set (val uses val mean, test uses test mean)
+    - Fitting scaler on entire dataset before splitting
 
     Args:
         X_train, X_val, X_test: Feature DataFrames
@@ -73,13 +87,15 @@ def build_dataloaders(
     Returns:
         Tuple of (scaler, train_loader, val_loader, test_loader, input_dim)
     """
-    # Fill NaNs with train-only means (prevents leakage)
-    train_means = X_train.mean()
+    # Step 1: Fill NaNs with train-only means (CORRECT - no leakage)
+    # This is the standard approach: learn statistics from training, apply to all sets
+    # Same principle as scaling: fit on train, transform all sets
+    train_means = X_train.mean(numeric_only=True)
     X_train = X_train.fillna(train_means)
-    X_val = X_val.fillna(train_means)
-    X_test = X_test.fillna(train_means)
+    X_val = X_val.fillna(train_means)  # Uses train stats - correct! (simulates production)
+    X_test = X_test.fillna(train_means)  # Uses train stats - correct! (simulates production)
     
-    # Scale features (fit on train only)
+    # Step 2: Scale features (fit on train only, transform all sets - same principle)
     scaler = StandardScaler()
     X_train_scaled = scaler.fit_transform(X_train.values)
     X_val_scaled = scaler.transform(X_val.values)
