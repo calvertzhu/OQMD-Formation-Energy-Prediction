@@ -40,11 +40,20 @@ def split_dataset(
     if abs(train_ratio + val_ratio + test_ratio - 1.0) > 1e-6:
         raise ValueError("Ratios must sum to 1.0")
 
+    if not input_path.exists():
+        raise FileNotFoundError(f"Dataset not found: {input_path}")
+    
     print(f"Loading dataset from {input_path}")
     df = pd.read_csv(input_path)
+    
+    if df.empty:
+        raise ValueError(f"Dataset is empty: {input_path}")
 
     print(f"Dataset shape: {df.shape}")
     print(f"Total samples: {len(df)}")
+    
+    if len(df) < 10:
+        raise ValueError(f"Dataset too small ({len(df)} samples). Need at least 10 for train/val/test split.")
 
     # Check for duplicate rows (data leakage risk)
     duplicates = df.duplicated().sum()
@@ -129,14 +138,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--input",
         type=Path,
-        default=Path("data/full_dataset.csv"),
-        help="Path to full_dataset.csv (default: data/full_dataset.csv)",
+        default=Path("../data/full_dataset_unscaled.csv"),
+        help="Path to unscaled dataset (default: ../data/full_dataset_unscaled.csv)",
     )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("data"),
-        help="Directory to save split datasets (default: data/)",
+        default=Path("../data"),
+        help="Directory to save split datasets (default: ../data/)",
     )
     parser.add_argument(
         "--train-ratio",

@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""
-Generate visualizations for presentation:
-- Data split distribution
-- Formation energy distributions
-- Dataset characteristics
-- Feature statistics
-"""
+"""Generate visualizations for dataset splits and distributions."""
 
 from __future__ import annotations
 
@@ -24,342 +18,288 @@ plt.rcParams["figure.figsize"] = (12, 8)
 plt.rcParams["font.size"] = 12
 
 
-def load_datasets(data_dir: Path):
+def load_datasets(data_dir: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Load train, validation, and test datasets."""
     train_df = pd.read_csv(data_dir / "train_dataset.csv")
     val_df = pd.read_csv(data_dir / "val_dataset.csv")
     test_df = pd.read_csv(data_dir / "test_dataset.csv")
-    full_df = pd.read_csv(data_dir / "full_dataset.csv")
-
-    return train_df, val_df, test_df, full_df
+    return train_df, val_df, test_df
 
 
-def plot_split_distribution(train_df, val_df, test_df, output_dir: Path):
+def plot_split_distribution(train_df: pd.DataFrame, val_df: pd.DataFrame, test_df: pd.DataFrame, output_dir: Path) -> None:
     """Plot pie chart and bar chart of data split."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
 
-    # Pie chart
     sizes = [len(train_df), len(val_df), len(test_df)]
     labels = ["Training", "Validation", "Test"]
     colors = ["#3498db", "#e74c3c", "#2ecc71"]
     explode = (0.05, 0.05, 0.05)
 
-    ax1.pie(
-        sizes,
-        explode=explode,
-        labels=labels,
-        colors=colors,
-        autopct="%1.1f%%",
-        shadow=True,
-        startangle=90,
-        textprops={"fontsize": 14, "fontweight": "bold"},
-    )
-    ax1.set_title("Dataset Split Distribution\n(60:20:20)", fontsize=16, fontweight="bold", pad=20)
+    ax1.pie(sizes, explode=explode, labels=labels, colors=colors, autopct="%1.1f%%", shadow=True, startangle=90)
+    ax1.set_title("Dataset Split Distribution", fontsize=14, fontweight="bold")
 
-    # Bar chart
-    x_pos = np.arange(len(labels))
-    bars = ax2.bar(x_pos, sizes, color=colors, alpha=0.8, edgecolor="black", linewidth=1.5)
-    ax2.set_xlabel("Dataset", fontsize=14, fontweight="bold")
-    ax2.set_ylabel("Number of Samples", fontsize=14, fontweight="bold")
-    ax2.set_title("Sample Count by Dataset", fontsize=16, fontweight="bold", pad=20)
-    ax2.set_xticks(x_pos)
-    ax2.set_xticklabels(labels, fontsize=12)
+    ax2.bar(labels, sizes, color=colors, alpha=0.7, edgecolor="black", linewidth=1.5)
+    ax2.set_ylabel("Number of Samples", fontsize=12)
+    ax2.set_title("Dataset Split Counts", fontsize=14, fontweight="bold")
     ax2.grid(axis="y", alpha=0.3)
 
-    # Add value labels on bars
-    for bar in bars:
-        height = bar.get_height()
-        ax2.text(
-            bar.get_x() + bar.get_width() / 2.0,
-            height,
-            f"{int(height):,}",
-            ha="center",
-            va="bottom",
-            fontsize=12,
-            fontweight="bold",
-        )
+    for i, (label, size) in enumerate(zip(labels, sizes)):
+        ax2.text(i, size + max(sizes) * 0.01, f"{size:,}", ha="center", va="bottom", fontweight="bold")
 
     plt.tight_layout()
-    plt.savefig(output_dir / "1_split_distribution.png", dpi=300, bbox_inches="tight")
-    print("✓ Saved: 1_split_distribution.png")
+    output_path = output_dir / "1_split_distribution.png"
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close()
+    print(f"✓ Saved: {output_path}")
 
 
-def plot_formation_energy_distributions(train_df, val_df, test_df, output_dir: Path):
+def plot_formation_energy_distributions(
+    train_df: pd.DataFrame, val_df: pd.DataFrame, test_df: pd.DataFrame, output_dir: Path
+) -> None:
     """Plot formation energy distributions for each split."""
-    fig, axes = plt.subplots(2, 2, figsize=(16, 12))
-
+    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
     target_col = "formation_energy_per_atom"
-    datasets = [
-        ("Training Set", train_df, axes[0, 0]),
-        ("Validation Set", val_df, axes[0, 1]),
-        ("Test Set", test_df, axes[1, 0]),
-    ]
 
-    # Individual distributions
-    for title, df, ax in datasets:
-        fe = df[target_col].values
-        ax.hist(fe, bins=50, color="#3498db", alpha=0.7, edgecolor="black", linewidth=0.5)
-        ax.axvline(fe.mean(), color="red", linestyle="--", linewidth=2, label=f"Mean: {fe.mean():.3f} eV/atom")
-        ax.axvline(np.median(fe), color="green", linestyle="--", linewidth=2, label=f"Median: {np.median(fe):.3f} eV/atom")
-        ax.set_xlabel("Formation Energy (eV/atom)", fontsize=12, fontweight="bold")
-        ax.set_ylabel("Frequency", fontsize=12, fontweight="bold")
-        ax.set_title(f"{title}\n(n={len(df):,} samples)", fontsize=14, fontweight="bold", pad=10)
-        ax.legend(fontsize=10)
+    # Overall histogram
+    axes[0, 0].hist(
+        train_df[target_col], bins=50, alpha=0.6, label="Train", color="#3498db", edgecolor="black"
+    )
+    axes[0, 0].hist(
+        val_df[target_col], bins=50, alpha=0.6, label="Val", color="#e74c3c", edgecolor="black"
+    )
+    axes[0, 0].hist(
+        test_df[target_col], bins=50, alpha=0.6, label="Test", color="#2ecc71", edgecolor="black"
+    )
+    axes[0, 0].set_xlabel("Formation Energy (eV/atom)", fontsize=11)
+    axes[0, 0].set_ylabel("Frequency", fontsize=11)
+    axes[0, 0].set_title("Formation Energy Distribution (All Splits)", fontsize=12, fontweight="bold")
+    axes[0, 0].legend()
+    axes[0, 0].grid(alpha=0.3)
+
+    # Individual histograms
+    for idx, (df, label, color, ax) in enumerate(
+        [
+            (train_df, "Training", "#3498db", axes[0, 1]),
+            (val_df, "Validation", "#e74c3c", axes[1, 0]),
+            (test_df, "Test", "#2ecc71", axes[1, 1]),
+        ]
+    ):
+        ax.hist(df[target_col], bins=50, color=color, alpha=0.7, edgecolor="black")
+        ax.axvline(df[target_col].mean(), color="red", linestyle="--", linewidth=2, label=f"Mean: {df[target_col].mean():.3f}")
+        ax.axvline(df[target_col].median(), color="orange", linestyle="--", linewidth=2, label=f"Median: {df[target_col].median():.3f}")
+        ax.set_xlabel("Formation Energy (eV/atom)", fontsize=11)
+        ax.set_ylabel("Frequency", fontsize=11)
+        ax.set_title(f"{label} Set Distribution", fontsize=12, fontweight="bold")
+        ax.legend()
         ax.grid(alpha=0.3)
 
-    # Overlay comparison
-    ax_overlay = axes[1, 1]
-    ax_overlay.hist(
-        train_df[target_col].values,
-        bins=50,
-        alpha=0.5,
-        label=f"Train (n={len(train_df):,})",
-        color="#3498db",
-        edgecolor="black",
-    )
-    ax_overlay.hist(
-        val_df[target_col].values,
-        bins=50,
-        alpha=0.5,
-        label=f"Val (n={len(val_df):,})",
-        color="#e74c3c",
-        edgecolor="black",
-    )
-    ax_overlay.hist(
-        test_df[target_col].values,
-        bins=50,
-        alpha=0.5,
-        label=f"Test (n={len(test_df):,})",
-        color="#2ecc71",
-        edgecolor="black",
-    )
-    ax_overlay.set_xlabel("Formation Energy (eV/atom)", fontsize=12, fontweight="bold")
-    ax_overlay.set_ylabel("Frequency", fontsize=12, fontweight="bold")
-    ax_overlay.set_title("Formation Energy Distribution Comparison", fontsize=14, fontweight="bold", pad=10)
-    ax_overlay.legend(fontsize=11)
-    ax_overlay.grid(alpha=0.3)
-
     plt.tight_layout()
-    plt.savefig(output_dir / "2_formation_energy_distributions.png", dpi=300, bbox_inches="tight")
-    print("✓ Saved: 2_formation_energy_distributions.png")
+    output_path = output_dir / "2_formation_energy_distributions.png"
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close()
+    print(f"✓ Saved: {output_path}")
 
 
-def plot_statistics_comparison(train_df, val_df, test_df, output_dir: Path):
-    """Plot statistics comparison across splits."""
+def plot_statistics_comparison(
+    train_df: pd.DataFrame, val_df: pd.DataFrame, test_df: pd.DataFrame, output_dir: Path
+) -> None:
+    """Plot statistical comparison across splits."""
     target_col = "formation_energy_per_atom"
-
     stats = {
-        "Dataset": ["Training", "Validation", "Test"],
-        "Mean (eV/atom)": [
-            train_df[target_col].mean(),
-            val_df[target_col].mean(),
-            test_df[target_col].mean(),
-        ],
-        "Std (eV/atom)": [
-            train_df[target_col].std(),
-            val_df[target_col].std(),
-            test_df[target_col].std(),
-        ],
-        "Min (eV/atom)": [
-            train_df[target_col].min(),
-            val_df[target_col].min(),
-            test_df[target_col].min(),
-        ],
-        "Max (eV/atom)": [
-            train_df[target_col].max(),
-            val_df[target_col].max(),
-            test_df[target_col].max(),
-        ],
+        "Mean": [train_df[target_col].mean(), val_df[target_col].mean(), test_df[target_col].mean()],
+        "Std": [train_df[target_col].std(), val_df[target_col].std(), test_df[target_col].std()],
+        "Min": [train_df[target_col].min(), val_df[target_col].min(), test_df[target_col].min()],
+        "Max": [train_df[target_col].max(), val_df[target_col].max(), test_df[target_col].max()],
+        "Median": [train_df[target_col].median(), val_df[target_col].median(), test_df[target_col].median()],
     }
 
-    fig, axes = plt.subplots(2, 2, figsize=(16, 12))
+    fig, ax = plt.subplots(figsize=(12, 6))
+    x = np.arange(len(stats))
+    width = 0.25
+    labels = list(stats.keys())
 
-    metrics = ["Mean (eV/atom)", "Std (eV/atom)", "Min (eV/atom)", "Max (eV/atom)"]
-    colors = ["#3498db", "#e74c3c", "#2ecc71"]
+    train_vals = [stats[k][0] for k in labels]
+    val_vals = [stats[k][1] for k in labels]
+    test_vals = [stats[k][2] for k in labels]
 
-    for idx, metric in enumerate(metrics):
-        ax = axes[idx // 2, idx % 2]
-        x_pos = np.arange(len(stats["Dataset"]))
-        bars = ax.bar(x_pos, stats[metric], color=colors, alpha=0.8, edgecolor="black", linewidth=1.5)
-        ax.set_xlabel("Dataset", fontsize=12, fontweight="bold")
-        ax.set_ylabel(metric, fontsize=12, fontweight="bold")
-        ax.set_title(metric.replace(" (eV/atom)", ""), fontsize=14, fontweight="bold", pad=10)
-        ax.set_xticks(x_pos)
-        ax.set_xticklabels(stats["Dataset"], fontsize=11)
-        ax.grid(axis="y", alpha=0.3)
+    ax.bar(x - width, train_vals, width, label="Train", color="#3498db", alpha=0.7)
+    ax.bar(x, val_vals, width, label="Val", color="#e74c3c", alpha=0.7)
+    ax.bar(x + width, test_vals, width, label="Test", color="#2ecc71", alpha=0.7)
 
-        # Add value labels
-        for bar in bars:
-            height = bar.get_height()
-            ax.text(
-                bar.get_x() + bar.get_width() / 2.0,
-                height,
-                f"{height:.3f}",
-                ha="center",
-                va="bottom" if height > 0 else "top",
-                fontsize=11,
-                fontweight="bold",
-            )
+    ax.set_ylabel("Formation Energy (eV/atom)", fontsize=12)
+    ax.set_title("Statistical Comparison Across Splits", fontsize=14, fontweight="bold")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels)
+    ax.legend()
+    ax.grid(axis="y", alpha=0.3)
 
     plt.tight_layout()
-    plt.savefig(output_dir / "3_statistics_comparison.png", dpi=300, bbox_inches="tight")
-    print("✓ Saved: 3_statistics_comparison.png")
+    output_path = output_dir / "3_statistics_comparison.png"
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close()
+    print(f"✓ Saved: {output_path}")
 
 
-def plot_box_plot_comparison(train_df, val_df, test_df, output_dir: Path):
-    """Plot box plots comparing distributions."""
-    fig, ax = plt.subplots(1, 1, figsize=(10, 8))
-
+def plot_boxplot_comparison(
+    train_df: pd.DataFrame, val_df: pd.DataFrame, test_df: pd.DataFrame, output_dir: Path
+) -> None:
+    """Plot boxplot comparison of splits."""
     target_col = "formation_energy_per_atom"
-    data_to_plot = [
-        train_df[target_col].values,
-        val_df[target_col].values,
-        test_df[target_col].values,
-    ]
+    fig, ax = plt.subplots(figsize=(10, 6))
 
-    bp = ax.boxplot(
-        data_to_plot,
-        tick_labels=["Training", "Validation", "Test"],
-        patch_artist=True,
-        showmeans=True,
-        meanline=True,
-    )
-
+    data = [train_df[target_col], val_df[target_col], test_df[target_col]]
+    labels = ["Training", "Validation", "Test"]
     colors = ["#3498db", "#e74c3c", "#2ecc71"]
+
+    bp = ax.boxplot(data, labels=labels, patch_artist=True, showmeans=True)
     for patch, color in zip(bp["boxes"], colors):
         patch.set_facecolor(color)
         patch.set_alpha(0.7)
 
-    ax.set_ylabel("Formation Energy (eV/atom)", fontsize=14, fontweight="bold")
-    ax.set_title("Formation Energy Distribution Comparison\n(Box Plots)", fontsize=16, fontweight="bold", pad=20)
+    ax.set_ylabel("Formation Energy (eV/atom)", fontsize=12)
+    ax.set_title("Boxplot Comparison of Dataset Splits", fontsize=14, fontweight="bold")
     ax.grid(axis="y", alpha=0.3)
 
     plt.tight_layout()
-    plt.savefig(output_dir / "4_boxplot_comparison.png", dpi=300, bbox_inches="tight")
-    print("✓ Saved: 4_boxplot_comparison.png")
+    output_path = output_dir / "4_boxplot_comparison.png"
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close()
+    print(f"✓ Saved: {output_path}")
 
 
-def plot_dataset_summary(full_df, output_dir: Path):
-    """Plot overall dataset summary statistics."""
-    fig, axes = plt.subplots(2, 2, figsize=(16, 12))
-
+def plot_dataset_summary(
+    train_df: pd.DataFrame, val_df: pd.DataFrame, test_df: pd.DataFrame, output_dir: Path
+) -> None:
+    """Create overall dataset summary visualization."""
     target_col = "formation_energy_per_atom"
-    fe = full_df[target_col].values
+    fig = plt.figure(figsize=(16, 10))
+    gs = fig.add_gridspec(3, 3, hspace=0.3, wspace=0.3)
 
-    # Histogram
-    axes[0, 0].hist(fe, bins=60, color="#9b59b6", alpha=0.7, edgecolor="black", linewidth=0.5)
-    axes[0, 0].axvline(fe.mean(), color="red", linestyle="--", linewidth=2, label=f"Mean: {fe.mean():.3f}")
-    axes[0, 0].axvline(np.median(fe), color="green", linestyle="--", linewidth=2, label=f"Median: {np.median(fe):.3f}")
-    axes[0, 0].set_xlabel("Formation Energy (eV/atom)", fontsize=12, fontweight="bold")
-    axes[0, 0].set_ylabel("Frequency", fontsize=12, fontweight="bold")
-    axes[0, 0].set_title(f"Overall Distribution\n(n={len(full_df):,} samples)", fontsize=14, fontweight="bold", pad=10)
-    axes[0, 0].legend(fontsize=10)
-    axes[0, 0].grid(alpha=0.3)
+    # Summary statistics table
+    ax1 = fig.add_subplot(gs[0, :])
+    ax1.axis("off")
+    stats_data = {
+        "Set": ["Train", "Validation", "Test"],
+        "Samples": [len(train_df), len(val_df), len(test_df)],
+        "Mean (eV/atom)": [
+            f"{train_df[target_col].mean():.4f}",
+            f"{val_df[target_col].mean():.4f}",
+            f"{test_df[target_col].mean():.4f}",
+        ],
+        "Std (eV/atom)": [
+            f"{train_df[target_col].std():.4f}",
+            f"{val_df[target_col].std():.4f}",
+            f"{test_df[target_col].std():.4f}",
+        ],
+        "Min (eV/atom)": [
+            f"{train_df[target_col].min():.4f}",
+            f"{val_df[target_col].min():.4f}",
+            f"{test_df[target_col].min():.4f}",
+        ],
+        "Max (eV/atom)": [
+            f"{train_df[target_col].max():.4f}",
+            f"{val_df[target_col].max():.4f}",
+            f"{test_df[target_col].max():.4f}",
+        ],
+    }
+    table = ax1.table(cellText=[[stats_data[k][i] for k in stats_data.keys()] for i in range(3)],
+                      colLabels=list(stats_data.keys()),
+                      cellLoc="center",
+                      loc="center")
+    table.auto_set_font_size(False)
+    table.set_fontsize(10)
+    table.scale(1, 2)
+    ax1.set_title("Dataset Summary Statistics", fontsize=14, fontweight="bold", pad=20)
 
-    # Cumulative distribution
-    sorted_fe = np.sort(fe)
-    cumulative = np.arange(1, len(sorted_fe) + 1) / len(sorted_fe)
-    axes[0, 1].plot(sorted_fe, cumulative, color="#9b59b6", linewidth=2)
-    axes[0, 1].set_xlabel("Formation Energy (eV/atom)", fontsize=12, fontweight="bold")
-    axes[0, 1].set_ylabel("Cumulative Probability", fontsize=12, fontweight="bold")
-    axes[0, 1].set_title("Cumulative Distribution Function", fontsize=14, fontweight="bold", pad=10)
-    axes[0, 1].grid(alpha=0.3)
+    # Overlayed distributions
+    ax2 = fig.add_subplot(gs[1, :])
+    ax2.hist(train_df[target_col], bins=50, alpha=0.5, label="Train", color="#3498db", edgecolor="black")
+    ax2.hist(val_df[target_col], bins=50, alpha=0.5, label="Val", color="#e74c3c", edgecolor="black")
+    ax2.hist(test_df[target_col], bins=50, alpha=0.5, label="Test", color="#2ecc71", edgecolor="black")
+    ax2.set_xlabel("Formation Energy (eV/atom)", fontsize=11)
+    ax2.set_ylabel("Frequency", fontsize=11)
+    ax2.set_title("Formation Energy Distributions", fontsize=12, fontweight="bold")
+    ax2.legend()
+    ax2.grid(alpha=0.3)
 
-    # Statistics table
-    axes[1, 0].axis("off")
-    stats_text = f"""
-    Dataset Summary Statistics
-    
-    Total Samples: {len(full_df):,}
-    Total Features: {len(full_df.columns) - 1}
-    
-    Formation Energy (eV/atom):
-    • Mean:   {fe.mean():.4f}
-    • Std:    {fe.std():.4f}
-    • Min:    {fe.min():.4f}
-    • Q1:     {np.percentile(fe, 25):.4f}
-    • Median: {np.median(fe):.4f}
-    • Q3:     {np.percentile(fe, 75):.4f}
-    • Max:    {fe.max():.4f}
-    • Range:  [{fe.min():.4f}, {fe.max():.4f}]
-    """
-    axes[1, 0].text(
-        0.1, 0.5, stats_text, fontsize=12, family="monospace", verticalalignment="center", fontweight="bold"
-    )
+    # Boxplots
+    ax3 = fig.add_subplot(gs[2, 0])
+    data = [train_df[target_col], val_df[target_col], test_df[target_col]]
+    bp = ax3.boxplot(data, labels=["Train", "Val", "Test"], patch_artist=True)
+    for patch, color in zip(bp["boxes"], ["#3498db", "#e74c3c", "#2ecc71"]):
+        patch.set_facecolor(color)
+        patch.set_alpha(0.7)
+    ax3.set_ylabel("Formation Energy (eV/atom)", fontsize=11)
+    ax3.set_title("Boxplot Comparison", fontsize=12, fontweight="bold")
+    ax3.grid(alpha=0.3)
 
-    # Feature count visualization
-    feature_count = len(full_df.columns) - 1
-    axes[1, 1].barh([0], [feature_count], color="#e67e22", alpha=0.7, edgecolor="black", linewidth=1.5)
-    axes[1, 1].set_xlabel("Number of Features", fontsize=12, fontweight="bold")
-    axes[1, 1].set_title(f"Total Features: {feature_count}", fontsize=14, fontweight="bold", pad=10)
-    axes[1, 1].set_yticks([])
-    axes[1, 1].text(
-        feature_count / 2,
-        0,
-        f"{feature_count} Features",
-        ha="center",
-        va="center",
-        fontsize=16,
-        fontweight="bold",
-        color="white",
-    )
-    axes[1, 1].grid(axis="x", alpha=0.3)
+    # Split pie chart
+    ax4 = fig.add_subplot(gs[2, 1])
+    sizes = [len(train_df), len(val_df), len(test_df)]
+    ax4.pie(sizes, labels=["Train", "Val", "Test"], autopct="%1.1f%%", colors=["#3498db", "#e74c3c", "#2ecc71"], startangle=90)
+    ax4.set_title("Split Proportions", fontsize=12, fontweight="bold")
 
-    plt.tight_layout()
-    plt.savefig(output_dir / "5_dataset_summary.png", dpi=300, bbox_inches="tight")
-    print("✓ Saved: 5_dataset_summary.png")
+    # Q-Q plot (simplified - just show train vs test)
+    ax5 = fig.add_subplot(gs[2, 2])
+    train_sorted = np.sort(train_df[target_col])
+    test_sorted = np.sort(test_df[target_col])
+    min_len = min(len(train_sorted), len(test_sorted))
+    ax5.scatter(train_sorted[:min_len], test_sorted[:min_len], alpha=0.5, s=10)
+    ax5.plot([train_sorted.min(), train_sorted.max()], [train_sorted.min(), train_sorted.max()], "r--", linewidth=2)
+    ax5.set_xlabel("Train Formation Energy (eV/atom)", fontsize=11)
+    ax5.set_ylabel("Test Formation Energy (eV/atom)", fontsize=11)
+    ax5.set_title("Train vs Test Distribution", fontsize=12, fontweight="bold")
+    ax5.grid(alpha=0.3)
+
+    plt.suptitle("Complete Dataset Summary", fontsize=16, fontweight="bold", y=0.98)
+    output_path = output_dir / "5_dataset_summary.png"
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
     plt.close()
+    print(f"✓ Saved: {output_path}")
 
 
-def main(output_dir: Path = Path("figures")):
+def main(data_dir: Path, output_dir: Path) -> None:
     """Generate all visualizations."""
-    data_dir = Path("data")
-    output_dir.mkdir(exist_ok=True)
+    print("=" * 80)
+    print("GENERATING DATA VISUALIZATIONS")
+    print("=" * 80)
 
-    print("=" * 70)
-    print("GENERATING DATA VISUALIZATIONS FOR PRESENTATION")
-    print("=" * 70)
+    train_df, val_df, test_df = load_datasets(data_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Load datasets
-    print("\n📂 Loading datasets...")
-    train_df, val_df, test_df, full_df = load_datasets(data_dir)
-    print(f"  ✓ Training: {len(train_df):,} samples")
-    print(f"  ✓ Validation: {len(val_df):,} samples")
-    print(f"  ✓ Test: {len(test_df):,} samples")
-    print(f"  ✓ Full: {len(full_df):,} samples")
+    print(f"\nLoaded datasets:")
+    print(f"  Train: {len(train_df):,} samples")
+    print(f"  Val:   {len(val_df):,} samples")
+    print(f"  Test:  {len(test_df):,} samples")
 
-    # Generate plots
-    print("\n📊 Generating visualizations...")
+    print("\nGenerating visualizations...")
     plot_split_distribution(train_df, val_df, test_df, output_dir)
     plot_formation_energy_distributions(train_df, val_df, test_df, output_dir)
     plot_statistics_comparison(train_df, val_df, test_df, output_dir)
-    plot_box_plot_comparison(train_df, val_df, test_df, output_dir)
-    plot_dataset_summary(full_df, output_dir)
+    plot_boxplot_comparison(train_df, val_df, test_df, output_dir)
+    plot_dataset_summary(train_df, val_df, test_df, output_dir)
 
-    print("\n" + "=" * 70)
-    print("✅ ALL VISUALIZATIONS GENERATED SUCCESSFULLY")
-    print("=" * 70)
-    print(f"\n📁 Output directory: {output_dir.absolute()}")
-    print("\nGenerated files:")
-    print("  1. 1_split_distribution.png - Data split pie and bar charts")
-    print("  2. 2_formation_energy_distributions.png - Histogram comparisons")
-    print("  3. 3_statistics_comparison.png - Statistical metrics comparison")
-    print("  4. 4_boxplot_comparison.png - Box plot comparison")
-    print("  5. 5_dataset_summary.png - Overall dataset summary")
+    print("\n" + "=" * 80)
+    print("✓ All visualizations saved to:", output_dir)
+    print("=" * 80)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Generate data visualizations for presentation.")
+    parser = argparse.ArgumentParser(description="Generate visualizations for dataset splits.")
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("../data"),
+        help="Directory containing train/val/test datasets (default: ../data)",
+    )
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=Path("figures"),
-        help="Output directory for figures (default: figures/)",
+        default=Path("../figures"),
+        help="Directory to save visualizations (default: ../figures)",
     )
+
     args = parser.parse_args()
-    main(args.output_dir)
+
+    main(args.data_dir, args.output_dir)
 

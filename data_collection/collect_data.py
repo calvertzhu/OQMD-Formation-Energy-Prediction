@@ -1,15 +1,14 @@
-"""
-Data Collection Script for Binary Compound Formation Energy Prediction
-"""
+"""Data collection for binary compound formation energy prediction."""
 
-import pandas as pd
+import argparse
 import logging
-from pathlib import Path
-from tqdm import tqdm
-from typing import Optional
 import random
 import re
-import argparse
+from pathlib import Path
+from typing import Optional
+
+import pandas as pd
+from tqdm import tqdm
 
 from oqmd import OQMDAPI
 
@@ -116,11 +115,11 @@ class BinaryCompoundCollector:
         seen = set()
         return [e for e in elements if not (e in seen or seen.add(e))]
     
-    def save_data(self, df: pd.DataFrame, filename: str = "binary_compounds_oqmd.csv"):
+    def save_data(self, df: pd.DataFrame, filename: str = "binary_compounds_oqmd.csv") -> None:
         """Save data to CSV."""
-        output_path = self.output_dir / filename
-        df.to_csv(output_path, index=False)
-        logger.info(f"Data saved to {output_path}")
+        (self.output_dir / filename).parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(self.output_dir / filename, index=False)
+        logger.info(f"Saved {len(df):,} compounds to {self.output_dir / filename}")
 
 
 def main():

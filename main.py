@@ -36,13 +36,23 @@ def main(max_compounds: int | None) -> None:
     # 3a. One-hot encode
     run([py, "one_hot_encode.py"], cwd=REPO_ROOT / "feature_engineering")
 
-    # 3b. Feature scaling / final dataset
-    run([py, "feature_scaling.py"], cwd=REPO_ROOT / "feature_engineering")
+    # 3b. Prepare unscaled dataset (NO SCALING - prevents data leakage)
+    run([py, "prepare_unscaled_dataset.py"], cwd=REPO_ROOT / "feature_engineering")
 
-    # 4. Data summary (raw collection overview)
+    # 3c. Remove outliers
+    run([py, "remove_outliers.py"], cwd=REPO_ROOT / "feature_engineering")
+
+    # 4. Split dataset into train/val/test (UNSCALED)
+    run([py, "split_dataset.py"], cwd=REPO_ROOT / "model")
+
+    # 5. Generate visualizations
+    run([py, "visualize_data.py"], cwd=REPO_ROOT / "feature_engineering")
+
+    # 6. Data summary (raw collection overview)
     run([py, "data_summary.py"], cwd=REPO_ROOT / "data_collection")
 
-    print("\nPipeline complete. Final dataset: data/full_dataset.csv")
+    print("\n✓ Pipeline complete. Unscaled dataset ready for training.")
+    print("✓ Scaling will happen in data_loader.py (fit on train only - no leakage!)")
 
 
 if __name__ == "__main__":

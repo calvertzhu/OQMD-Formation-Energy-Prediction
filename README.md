@@ -7,38 +7,28 @@ Collects formation energy data for binary compounds from OQMD for ML model train
 ## Quick Start
 
 ```bash
-# Setup
-./setup.sh
+# Run full pipeline
+python3 main.py --max-compounds 1000
 
-# Collect data
-cd data_collection
-python collect_data.py --max-compounds 1000
-
-# Generate summary
-python data_summary.py
+# Or run steps manually:
+cd data_collection && python3 collect_data.py --max-compounds 1000
+python3 matminer_features.py
+cd ../feature_engineering && python3 one_hot_encode.py
+python3 prepare_unscaled_dataset.py
+cd ../model && python3 split_dataset.py
 ```
-
-## Documentation & Scripts
-
-- **`GUIDE.md`** – Full workflow (collection → features → encoding → scaling).
-- **`data_collection/matminer_features.py`** – Generates Matminer descriptors.
-- **`feature_engineering/one_hot_encode.py`** – Drops helper columns & one-hot encodes `space_group`.
-- **`feature-engineering/feature_scaling.py`** – Cleans/scales numeric features, outputs `full_dataset.csv`.
 
 ## Project Structure
 
 ```
-├── data_collection/
-│   ├── collect_data.py
-│   ├── data_summary.py
-│   └── matminer_files…
-├── feature_engineering/
-│   ├── one_hot_encode.py
-│   └── feature_scaling.py
-├── data/            # Output CSVs (raw, encoded, full dataset)
-├── requirements.txt
-└── GUIDE.md
+├── data_collection/      # OQMD data collection & Matminer features
+├── feature_engineering/  # Encoding & unscaled dataset preparation
+├── model/                # Dataset splitting, training, evaluation
+├── data/                 # Intermediate & final datasets
+└── main.py              # Pipeline orchestrator
 ```
+
+See **`GUIDE.md`** for detailed workflow documentation.
 
 ## Requirements
 

@@ -230,20 +230,24 @@ The training-data preparation now happens in two explicit steps:
 ```bash
 # Step 1: drop helper columns + one-hot encode space groups
 cd feature_engineering
-python one_hot_encode.py
+python3 one_hot_encode.py
 
-# Step 2: clean + scale numeric columns (keep one-hot columns as 0/1)
-python feature_scaling.py
+# Step 2: prepare unscaled dataset (clean NaNs, no scaling)
+python3 prepare_unscaled_dataset.py
+
+# Step 3: split into train/val/test (UNSCALED)
+cd ../model
+python3 split_dataset.py
 ```
 
 Outputs:
 - `data/features_encoded.csv` – intermediate feature table with space-group dummies.
-- `data/full_dataset.csv` – final ML-ready matrix (scaled features + target column).
-- `data/full_dataset_scaler.json` – metadata listing which columns were scaled and their means/stds.
+- `data/full_dataset_unscaled.csv` – cleaned dataset ready for splitting (UNSCALED).
+- `data/train_dataset.csv`, `data/val_dataset.csv`, `data/test_dataset.csv` – split datasets (UNSCALED).
 
 Pipeline details:
-1. `one_hot_encode.py` removes [`formula`, `entry_id`, `unit_cell`, `element_1`, `element_2`] and expands `space_group` into `space_group_<symbol>` columns.
-2. `feature_scaling.py` replaces inf/NaN values, drops columns still entirely NaN (e.g., `radii_d_orbital_mean` if missing), standardizes all numeric features except the one-hot columns, and reattaches `formation_energy_per_atom`.
-
-`full_dataset.csv` is the file to split into train/validation/test sets (e.g., 60/20/20).
+1. `one_hot_encode.py` removes helper columns and expands `space_group` into one-hot columns.
+2. `prepare_unscaled_dataset.py` cleans inf/NaN values and prepares unscaled dataset.
+3. `split_dataset.py` splits into train/val/test sets (60/20/20).
+4. **Scaling happens in `model/data_loader.py`** during training (fit on train only, transform val/test) to prevent data leakage.
 
